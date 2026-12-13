@@ -6,9 +6,12 @@
    Check whether an existing library already meets the need.
 2. Run `cargo new --lib --vcs none crates/<name>`. Verify that Cargo lists
    `crates/<name>` in the root workspace members.
-3. Inherit the workspace edition, repository and publication policy. Choose
-   a package version, document the minimum Rust version, and review the
-   license and origin of any reused material before importing it.
+3. Inherit the workspace edition, repository, publication policy and
+   [license](LICENSE). Set `license.workspace = true` in the crate's
+   `[package]` section. Use `// SPDX-License-Identifier: GPL-3.0-or-later`
+   for new Rust source files. Review the origin and license of reused material
+   and preserve its notices. Choose a package version and document the
+   minimum Rust version.
 4. Write the [crate README](docs/library-template.md), a changelog and a
    runnable example. Include the README in the crate root with
    `#![doc = include_str!("../README.md")]` to test Rust examples as doctests.

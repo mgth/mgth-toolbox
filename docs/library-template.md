@@ -17,4 +17,9 @@ or platform constraints that affect the caller.
 ## Compatibility
 
 List supported Rust versions, platforms and optional features. Link to the
-API documentation, changelog, license and third-party notices when applicable.
+API documentation, changelog and third-party notices when applicable.
+
+## License
+
+This crate is licensed under the [GNU General Public License](https://github.com/mgth/mgth-toolbox/blob/main/LICENSE),
+version 3 or any later version at your option (`GPL-3.0-or-later`).

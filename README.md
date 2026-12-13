@@ -29,5 +29,6 @@ information each crate should provide.
 
 ## Licensing
 
-A license has not been selected yet. Each library must state its license and
-include the relevant notices before its first release.
+mgth-toolbox and its crates are licensed under the [GNU General Public License](LICENSE),
+either version 3 or, at your option, any later version published by the Free
+Software Foundation (`GPL-3.0-or-later`).
