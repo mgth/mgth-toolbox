@@ -11,7 +11,7 @@ Browse the API locally with `cargo doc --locked -p mgth-i18n --open`.
 This crate is under development and has no registry release yet.
 
 ```rust
-use mgth_i18n::{Catalogs, LocaleMatch, Message};
+use mgth_i18n::{Catalogs, LocaleMatch, fill};
 
 let text = Catalogs::from_json("en", &[
     ("en", r#"{"ready":"{name} is ready"}"#),
@@ -19,10 +19,9 @@ let text = Catalogs::from_json("en", &[
 ])?;
 text.validate()?;
 
-let notice = Message::new("ready").with("name", "Atlas");
 let locale = text.resolve("fr-CA", LocaleMatch::Language);
-assert_eq!(notice.render(&text, locale), "Atlas est prêt");
-assert_eq!(notice.render(&text, "en"), "Atlas is ready");
+assert_eq!(fill(text.tr(locale, "ready"), &[("name", &"Atlas")]), "Atlas est prêt");
+assert_eq!(fill(text.tr("en", "ready"), &[("name", &"Atlas")]), "Atlas is ready");
 # Ok::<(), mgth_i18n::CatalogError>(())
 ```
 
@@ -35,8 +34,9 @@ in the greeting example.
 
 Parsing and completeness are separate checks. Call `validate()` in a test to
 catch missing or extra keys, empty translations and mismatched argument names.
-A partial translation can still be used at runtime. Lookup tries the requested
-catalog, then the fallback catalog, then returns the key itself.
+A partial translation can still be used at runtime. `tr` tries the requested
+catalog, then the fallback catalog, then returns the key itself. `get` follows
+the same order and returns `None` for a key that neither catalog has.
 
 ```rust
 use mgth_i18n::{Catalogs, fill};
@@ -49,23 +49,30 @@ assert!(text.validate().is_err());
 let template = text.tr("fr", "track");
 assert_eq!(fill(template, &[("name", &"Track {n}"), ("n", &2)]), "Track {n} — 2");
 assert_eq!(text.tr("fr", "unknown"), "unknown");
+assert_eq!(text.get("fr", "unknown"), None);
 # Ok::<(), mgth_i18n::CatalogError>(())
 ```
 
 ## Locale selection
 
-Use `resolve` for a single preference, `resolve_preferred` for an ordered
-list, or `system_locale` for the host's preferences. `LocaleMatch::Exact`
-compares normalized tags. `LocaleMatch::Language` additionally tries the
-first catalog with the same primary language in declaration order. Put the
-preferred regional variant first when several share a language. Store the
-selected locale in your application and pass it to `tr` or `Message::render`.
+`resolve` maps a requested tag to a catalog tag, or to the fallback when no
+catalog fits. `find` returns `None` in that case, so an ordered list of
+preferences is `preferences.iter().find_map(|tag| text.find(tag, policy))`.
+`LocaleMatch::Exact` compares normalized tags. `LocaleMatch::Language`
+additionally tries the first catalog with the same primary language in
+declaration order. Put the preferred regional variant first when several
+share a language. Reading the host's preferences is left to the application.
+
+`tr` and `get` take a catalog tag exactly as declared: any other spelling
+reads the fallback catalog. Store the tag that `resolve` or `find` returned
+and pass it to each lookup.
 
 ## Formatting
 
-Use `fill` for immediate formatting and `Message` to keep the key and argument
-values across language changes. A replacement value is inserted verbatim,
-even if it contains another placeholder. Missing arguments stay visible.
+`fill` replaces the named arguments of a template. A replacement value is
+inserted verbatim, even if it contains another placeholder. Missing arguments
+stay visible. To follow a language change, keep the key and the argument
+values and call `fill` again.
 The formatter does not implement plural rules, number formatting or date
 formatting. Supply those values in the form your application needs.
 

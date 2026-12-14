@@ -26,42 +26,28 @@ fn primary(tag: &str) -> &str {
 }
 
 impl Catalogs {
-    /// Return the original catalog tag matching `requested`, or the fallback.
-    /// Matching ignores outer whitespace, ASCII case and POSIX suffixes such as
-    /// `.UTF-8` or `@euro`, and treats underscores and hyphens alike.
-    /// Tags are normalized without full BCP 47 validation.
+    /// Return the original catalog tag matching `requested`, or `None` when
+    /// no catalog fits. Matching ignores outer whitespace, ASCII case and
+    /// POSIX suffixes such as `.UTF-8` or `@euro`, and treats underscores and
+    /// hyphens alike. Tags are normalized without full BCP 47 validation.
+    ///
+    /// For an ordered list of preferences, take the first that matches:
+    /// `preferences.iter().find_map(|tag| catalogs.find(tag, policy))`.
+    pub fn find(&self, requested: &str, policy: LocaleMatch) -> Option<&str> {
+        let tag = normalize(requested);
+        let exact = self.catalogs.iter().find(|c| c.normalized == tag);
+        let language = || {
+            self.catalogs
+                .iter()
+                .filter(|_| policy == LocaleMatch::Language)
+                .find(|c| primary(&c.normalized) == primary(&tag))
+        };
+        exact.or_else(language).map(|c| c.tag.as_str())
+    }
+
+    /// Like [`Self::find`], with the fallback catalog tag when nothing fits.
     pub fn resolve(&self, requested: &str, policy: LocaleMatch) -> &str {
-        self.resolve_preferred([requested], policy)
-    }
-
-    /// Apply [`Self::resolve`]'s matching rules to each preference in turn.
-    /// The first match wins, even when it explicitly selects the fallback.
-    /// If no preference matches, return the fallback catalog tag.
-    pub fn resolve_preferred(
-        &self,
-        locales: impl IntoIterator<Item = impl AsRef<str>>,
-        policy: LocaleMatch,
-    ) -> &str {
-        for requested in locales {
-            let tag = normalize(requested.as_ref());
-            if let Some(exact) = self.catalogs.iter().find(|c| c.normalized == tag) {
-                return &exact.tag;
-            }
-            if policy == LocaleMatch::Language
-                && let Some(language) = self
-                    .catalogs
-                    .iter()
-                    .find(|c| primary(&c.normalized) == primary(&tag))
-            {
-                return &language.tag;
-            }
-        }
-        &self.catalogs[self.fallback].tag
-    }
-
-    /// Resolve the system's preferred locales in order, or return the
-    /// fallback tag if detection fails. This queries the OS on each call.
-    pub fn system_locale(&self, policy: LocaleMatch) -> &str {
-        self.resolve_preferred(sys_locale::get_locales(), policy)
+        self.find(requested, policy)
+            .unwrap_or(&self.catalogs[self.fallback].tag)
     }
 }

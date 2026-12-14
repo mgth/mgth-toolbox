@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use mgth_i18n::{Catalogs, LocaleMatch, Message, fill};
+use mgth_i18n::{Catalogs, LocaleMatch, fill};
 
 #[test]
 fn each_catalog_set_owns_its_translations_and_fallback() {
@@ -35,6 +35,9 @@ fn fallback_does_not_hide_missing_entries_during_validation() {
     assert_eq!(catalogs.tr("da", "exit"), "Afslut");
     assert_eq!(catalogs.tr("da", "save"), "Guardar");
     assert_eq!(catalogs.tr("da", "preview"), "preview");
+    assert_eq!(catalogs.get("da", "exit"), Some("Afslut"));
+    assert_eq!(catalogs.get("da", "save"), Some("Guardar"));
+    assert_eq!(catalogs.get("da", "preview"), None);
     assert_eq!(catalogs.keys("da").collect::<Vec<_>>(), ["exit"]);
     assert!(catalogs.keys("cs").next().is_none());
     assert!(catalogs.validate().is_err());
@@ -71,15 +74,14 @@ fn validation_allows_translations_to_repeat_a_field() {
     )
     .unwrap();
     catalogs.validate().unwrap();
-    let note = Message::new("note").with("label", "A");
     assert_eq!(
-        note.render(&catalogs, "es"),
+        fill(catalogs.tr("es", "note"), &[("label", &"A")]),
         "A está listo. Pulsa A para abrirlo."
     );
 }
 
 #[test]
-fn a_queued_message_follows_locale_changes_without_reprocessing_its_values() {
+fn the_same_arguments_follow_locale_changes_without_reprocessing_their_values() {
     let catalogs = Catalogs::from_json(
         "en",
         &[
@@ -90,10 +92,11 @@ fn a_queued_message_follows_locale_changes_without_reprocessing_its_values() {
     .unwrap();
     catalogs.validate().unwrap();
 
-    let queued = Message::new("line").with("item", "🍵 {qty}").with("qty", 7);
-    assert_eq!(queued.render(&catalogs, "ja"), "7個の「🍵 {qty}」");
-    assert_eq!(queued.render(&catalogs, "en"), "🍵 {qty} × 7");
-    assert_eq!(queued.render(&catalogs, "ja"), "7個の「🍵 {qty}」");
+    let args: [(&str, &dyn std::fmt::Display); 2] = [("item", &"🍵 {qty}"), ("qty", &7)];
+    let render = |locale| fill(catalogs.tr(locale, "line"), &args);
+    assert_eq!(render("ja"), "7個の「🍵 {qty}」");
+    assert_eq!(render("en"), "🍵 {qty} × 7");
+    assert_eq!(render("ja"), "7個の「🍵 {qty}」");
 }
 
 #[test]
@@ -118,20 +121,20 @@ fn exact_region_precedes_language_and_declaration_order_breaks_ties() {
 }
 
 #[test]
-fn preferences_skip_unsupported_languages_but_respect_an_explicit_fallback() {
+fn find_reports_no_match_so_that_preferences_can_be_tried_in_turn() {
     let catalogs = Catalogs::from_json("pl", &[("pl", "{}"), ("ko", "{}")]).unwrap();
+    let first = |preferences: &[&str], policy| {
+        preferences
+            .iter()
+            .find_map(|tag| catalogs.find(tag, policy))
+    };
     assert_eq!(
-        catalogs.resolve_preferred(["C", "hu", "ko_KR", "pl"], LocaleMatch::Language),
-        "ko"
+        first(&["C", "hu", "ko_KR", "pl"], LocaleMatch::Language),
+        Some("ko")
     );
-    assert_eq!(
-        catalogs.resolve_preferred(["pl", "ko"], LocaleMatch::Exact),
-        "pl"
-    );
-    assert_eq!(
-        catalogs.resolve_preferred(std::iter::empty::<&str>(), LocaleMatch::Language),
-        "pl"
-    );
+    assert_eq!(first(&["pl", "ko"], LocaleMatch::Exact), Some("pl"));
+    assert_eq!(first(&["ko_KR", ""], LocaleMatch::Exact), None);
+    assert_eq!(catalogs.resolve("ko_KR", LocaleMatch::Exact), "pl");
 }
 
 #[test]
