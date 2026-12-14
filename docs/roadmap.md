@@ -1,20 +1,20 @@
 # Library roadmap
 
-These are candidate libraries. Names and interfaces may change during review.
+The first library is under development. The remaining candidates depend on
+concrete use cases and a review of existing alternatives.
 
 ## 1. Message catalogs
 
-Start with `mgth-i18n`. The first milestone is a small, UI-independent catalog
+[mgth-i18n](../crates/mgth-i18n/README.md) provides a UI-independent catalog
 reader with explicit locale selection, fallback and named arguments.
 
 Consider a catalog with the message `{name} — {count}`. If the caller passes
 `name = "Track {count}"` and `count = 2`, the result should be
 `Track {count} — 2`. Values are data and are never expanded a second time.
 
-The first version should include a runnable example with two languages and
-tests for missing keys, mismatched placeholders, literal braces and independent
-catalogs in the same process. Applications choose their locale policy and own
-their messages.
+The [example](../crates/mgth-i18n/examples/greeting.rs) switches between two
+languages. Applications choose their locale policy and own their messages.
+Before a first release, exercise the API in independent consumers.
 
 ## 2. File replacement
 

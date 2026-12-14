@@ -9,10 +9,30 @@ permissions:
 
 jobs:
   workspace:
-    runs-on: ubuntu-latest
+    name: ${{ matrix.os }} / Rust ${{ matrix.rust }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        rust: [stable]
+        include:
+          - os: ubuntu-latest
+            rust: "1.94.0"
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: rustup component add rustfmt clippy
-      - run: bash scripts/check.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Select toolchain
+        shell: bash
+        run: |
+          rustup toolchain install "${{ matrix.rust }}" --profile minimal --component rustfmt,clippy
+          rustup override set "${{ matrix.rust }}"
+      - name: Check workspace
+        shell: bash
+        env:
+          PYTHON: python
+        run: bash scripts/check.sh

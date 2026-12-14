@@ -1,0 +1,15 @@
+[package]
+name = "mgth-i18n"
+version = "0.1.0"
+edition.workspace = true
+rust-version = "1.94"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "JSON translation catalogs, locale matching and single-pass message formatting"
+readme = "README.md"
+
+[dependencies]
+serde = "1"
+serde_json = "1"
+sys-locale = "0.3.2"

@@ -15,9 +15,8 @@
 4. Write the [crate README](docs/library-template.md), a changelog and a
    runnable example. Include the README in the crate root with
    `#![doc = include_str!("../README.md")]` to test Rust examples as doctests.
-5. Link the crate from the root README, run `cargo generate-lockfile` for the
-   first package, and commit the workspace lockfile. On later changes keep
-   dependency updates focused.
+5. Link the crate from the root README, update the workspace lockfile with
+   `cargo check -p <name>` and review the dependency changes before committing.
 6. Run `bash scripts/check.sh`. Describe behavior changes, error cases and
    platform coverage in the pull request.
 
