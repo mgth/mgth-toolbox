@@ -3,5 +3,5 @@
 ## Unreleased
 
 - Load JSON translation catalogs and check their keys and named arguments.
-- Select a language explicitly or match a list of preferred locales.
-- Render named arguments in one pass and keep messages for later translation.
+- Look up keys with `tr` or `get`, and match locales with `find` or `resolve`.
+- Render named arguments in one pass.

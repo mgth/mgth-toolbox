@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 pub use locale::LocaleMatch;
-pub use message::{Message, fill};
+pub use message::fill;
 
 /// An error loading or validating a catalog. The diagnostic includes the
 /// offending locale and, for translation checks, the message key.
@@ -83,14 +83,21 @@ impl Catalogs {
         self.catalogs.iter().find(|c| c.tag == locale)
     }
 
-    /// Look up an exact locale and key, then try the fallback catalog, then
-    /// return the key itself. The result is borrowed and lookup allocates nothing.
+    /// Look up an exact locale and key, then try the fallback catalog.
+    /// `None` means that neither catalog has the key, which a translation
+    /// equal to its key cannot express through [`Self::tr`].
     /// For regional matching, call [`Self::resolve`] first.
-    pub fn tr<'a>(&'a self, locale: &str, key: &'a str) -> &'a str {
+    pub fn get(&self, locale: &str, key: &str) -> Option<&str> {
         self.catalog(locale)
             .and_then(|c| c.messages.get(key))
             .or_else(|| self.catalogs[self.fallback].messages.get(key))
-            .map_or(key, String::as_str)
+            .map(String::as_str)
+    }
+
+    /// Like [`Self::get`], with the key itself when no catalog has it.
+    /// The result is borrowed and lookup allocates nothing.
+    pub fn tr<'a>(&'a self, locale: &str, key: &'a str) -> &'a str {
+        self.get(locale, key).unwrap_or(key)
     }
 
     /// Iterate over the exact locale's own keys in lexical order.
